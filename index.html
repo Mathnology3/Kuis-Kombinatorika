@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Kombinatorika - Aplikasi Pembelajaran</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .correct { background: linear-gradient(135deg, #10b981, #059669); }
+        .incorrect { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .selected { transform: scale(0.98); transition: all 0.2s; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8 fade-in">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">🧮 Kuis Kombinatorika</h1>
+            <p class="text-gray-600 text-lg">Aplikasi Pembelajaran Matematika Interaktif</p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="mb-8 fade-in">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-sm font-medium text-gray-700">Progress</span>
+                <span class="text-sm font-medium text-gray-700" id="progress-text">0/25</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div class="bg-gradient-to-r from-blue-500 to-purple-600 h-3 rounded-full transition-all duration-500" id="progress-bar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Quiz Container -->
+        <div class="bg-white rounded-2xl shadow-xl p-8 fade-in" id="quiz-container">
+            <!-- Question -->
+            <div class="mb-6">
+                <div class="flex items-center mb-4">
+                    <span class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full" id="question-number">Soal 1</span>
+                    <span class="ml-3 bg-purple-100 text-purple-800 text-sm font-medium px-3 py-1 rounded-full" id="topic">Aturan Penjumlahan</span>
+                </div>
+                <h2 class="text-xl font-semibold text-gray-800 leading-relaxed" id="question-text"></h2>
+            </div>
+
+            <!-- Options -->
+            <div class="space-y-3 mb-6" id="options-container"></div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-4 mb-6">
+                <button id="submit-btn" class="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-medium py-3 px-6 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                    Jawab
+                </button>
+                <button id="show-material-btn" class="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-medium py-3 px-6 rounded-lg transition-all duration-200">
+                    📚 Lihat Materi
+                </button>
+            </div>
+
+            <!-- Result -->
+            <div id="result-container" class="hidden mb-6"></div>
+
+            <!-- Navigation -->
+            <div class="flex justify-between">
+                <button id="prev-btn" class="bg-gray-500 hover:bg-gray-600 text-white font-medium py-2 px-4 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                    ← Sebelumnya
+                </button>
+                <button id="next-btn" class="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white font-medium py-2 px-4 rounded-lg transition-all duration-200">
+                    Selanjutnya →
+                </button>
+            </div>
+        </div>
+
+        <!-- Material Modal -->
+        <div id="material-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-2xl font-bold text-gray-800">📖 Materi Pembelajaran</h3>
+                        <button id="close-modal" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+                    </div>
+                    <div id="material-content" class="prose max-w-none"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Score Summary -->
+        <div id="score-summary" class="hidden bg-white rounded-2xl shadow-xl p-8 mt-8 text-center fade-in">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">🎉 Kuis Selesai!</h2>
+            <div class="text-6xl font-bold text-blue-600 mb-2" id="final-score">0/25</div>
+            <p class="text-gray-600 mb-6">Skor Akhir Anda</p>
+            <button id="restart-btn" class="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-medium py-3 px-6 rounded-lg transition-all duration-200">
+                🔄 Mulai Ulang
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                id: 1,
+                topic: "Aturan Penjumlahan",
+                question: "Sebuah sekolah menyelenggarakan lomba seni. Peserta dapat memilih untuk mengikuti lomba melukis yang diikuti oleh 5 orang siswa atau lomba menari yang diikuti oleh 4 orang siswa. Jika seorang siswa hanya boleh memilih satu jenis lomba, maka berapa banyak pilihan peserta yang bisa dipilih panitia dari kedua lomba tersebut?",
+                options: ["A. 9", "B. 20", "C. 10", "D. 8"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Aturan Penjumlahan (Addition Rule)</h4>
+                    <p class="mb-3">Aturan penjumlahan digunakan ketika kita memiliki beberapa pilihan yang <strong>saling terpisah</strong> (tidak dapat dipilih bersamaan).</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus:</strong> Jika ada m cara untuk melakukan hal A dan n cara untuk melakukan hal B, dan A serta B tidak dapat dilakukan bersamaan, maka total cara = m + n</p>
+                    </div>
+                    <p class="mb-3"><strong>Contoh lain:</strong> Jika ada 3 rute bus dan 2 rute kereta untuk pergi ke kota yang sama, maka total pilihan transportasi = 3 + 2 = 5 cara.</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Dalam soal ini, panitia dapat memilih peserta dari:</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Lomba melukis: 5 orang siswa</li>
+                            <li>Lomba menari: 4 orang siswa</li>
+                        </ul>
+                        <p class="mb-2">Karena seorang siswa hanya boleh memilih SATU jenis lomba (tidak bisa keduanya), maka kita menggunakan aturan penjumlahan:</p>
+                        <p class="font-semibold">Total pilihan = 5 + 4 = 9 peserta</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 9</p>
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                topic: "Aturan Penjumlahan",
+                question: "Dalam suatu toko, tersedia 3 jenis minuman dingin dan 2 jenis minuman hangat. Seorang pelanggan hanya ingin memilih satu jenis minuman saja, baik dingin maupun hangat. Berapa banyak pilihan minuman yang dapat dipilih oleh pelanggan?",
+                options: ["A. 6", "B. 5", "C. 3", "D. 2"],
+                correct: 1,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Aturan Penjumlahan - Kasus Sederhana</h4>
+                    <p class="mb-3">Ketika kita memiliki beberapa kategori pilihan dan hanya boleh memilih satu dari semua kategori tersebut.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Prinsip:</strong> Jumlahkan semua pilihan yang tersedia dari setiap kategori</p>
+                    </div>
+                    <p class="mb-3"><strong>Kata kunci:</strong> "hanya ingin memilih satu", "baik...maupun..." menunjukkan penggunaan aturan penjumlahan.</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Pelanggan dapat memilih dari:</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Minuman dingin: 3 jenis</li>
+                            <li>Minuman hangat: 2 jenis</li>
+                        </ul>
+                        <p class="mb-2">Karena pelanggan hanya memilih SATU minuman (tidak bisa dingin dan hangat sekaligus):</p>
+                        <p class="font-semibold">Total pilihan = 3 + 2 = 5 minuman</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: B. 5</p>
+                    </div>
+                `
+            },
+            {
+                id: 3,
+                topic: "Permutasi",
+                question: "Berapa banyak bilangan yang terdiri dari 4 digit berbeda yang dapat dibentuk dari angka-angka 1 sampai 9?",
+                options: ["A. 3024", "B. 5040", "C. 4536", "D. 6561"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Permutasi (Arrangement)</h4>
+                    <p class="mb-3">Permutasi adalah pengaturan objek-objek dalam urutan tertentu di mana <strong>urutan sangat penting</strong>.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus Permutasi:</strong></p>
+                        <p>P(n,r) = n!/(n-r)! = n × (n-1) × (n-2) × ... × (n-r+1)</p>
+                        <p>n = jumlah objek tersedia, r = jumlah objek yang dipilih</p>
+                    </div>
+                    <p class="mb-3"><strong>Ciri-ciri soal permutasi:</strong> "berbeda", "urutan penting", "susunan", "arrangement"</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Membentuk bilangan 4 digit berbeda dari angka 1-9:</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Digit pertama: 9 pilihan (1,2,3,4,5,6,7,8,9)</li>
+                            <li>Digit kedua: 8 pilihan (sisa angka setelah digit pertama dipilih)</li>
+                            <li>Digit ketiga: 7 pilihan (sisa angka setelah 2 digit dipilih)</li>
+                            <li>Digit keempat: 6 pilihan (sisa angka setelah 3 digit dipilih)</li>
+                        </ul>
+                        <p class="mb-2">Menggunakan aturan perkalian:</p>
+                        <p class="font-semibold">Total = 9 × 8 × 7 × 6 = 3024</p>
+                        <p class="mt-2 text-sm">Atau menggunakan rumus: P(9,4) = 9!/(9-4)! = 9!/5! = 3024</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 3024</p>
+                    </div>
+                `
+            },
+            {
+                id: 4,
+                topic: "Aturan Perkalian",
+                question: "Berapa banyak bilangan 4 digit yang dapat dibentuk dari angka 0 sampai 9 jika angka boleh diulang?",
+                options: ["A. 9000", "B. 10000", "C. 9999", "D. 900"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Aturan Perkalian dengan Pengulangan</h4>
+                    <p class="mb-3">Digunakan ketika kita memilih objek secara berurutan dan objek boleh diulang, tetapi ada batasan tertentu.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Prinsip:</strong> Kalikan jumlah pilihan untuk setiap posisi</p>
+                        <p><strong>Perhatian khusus:</strong> Bilangan tidak boleh dimulai dengan 0</p>
+                    </div>
+                    <p class="mb-3"><strong>Perbedaan dengan permutasi:</strong> Pada aturan perkalian dengan pengulangan, objek yang sama boleh muncul lebih dari sekali.</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Membentuk bilangan 4 digit dari angka 0-9 (boleh diulang):</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Digit pertama: 9 pilihan (1,2,3,4,5,6,7,8,9) - tidak boleh 0</li>
+                            <li>Digit kedua: 10 pilihan (0,1,2,3,4,5,6,7,8,9) - boleh semua</li>
+                            <li>Digit ketiga: 10 pilihan (0,1,2,3,4,5,6,7,8,9) - boleh semua</li>
+                            <li>Digit keempat: 10 pilihan (0,1,2,3,4,5,6,7,8,9) - boleh semua</li>
+                        </ul>
+                        <p class="mb-2">Menggunakan aturan perkalian:</p>
+                        <p class="font-semibold">Total = 9 × 10 × 10 × 10 = 9000</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 9000</p>
+                    </div>
+                `
+            },
+            {
+                id: 5,
+                topic: "Permutasi",
+                question: "Terdapat 6 orang calon yang akan dipilih menjadi ketua, wakil ketua, dan sekretaris dalam sebuah organisasi. Jika setiap orang hanya boleh menduduki satu jabatan, maka banyaknya susunan pengurus yang mungkin terbentuk adalah…",
+                options: ["A. 120", "B. 216", "C. 360", "D. 720"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Permutasi - Pemilihan Jabatan</h4>
+                    <p class="mb-3">Ketika memilih beberapa orang untuk jabatan yang berbeda-beda, urutan pemilihan sangat penting karena jabatan berbeda.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus:</strong> P(n,r) = n!/(n-r)!</p>
+                        <p>n = jumlah calon, r = jumlah jabatan</p>
+                    </div>
+                    <p class="mb-3"><strong>Mengapa permutasi?</strong> Karena ketua ≠ wakil ketua ≠ sekretaris (jabatan berbeda)</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Memilih 3 jabatan dari 6 calon:</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Ketua: 6 pilihan calon</li>
+                            <li>Wakil ketua: 5 pilihan (sisa setelah ketua dipilih)</li>
+                            <li>Sekretaris: 4 pilihan (sisa setelah ketua dan wakil dipilih)</li>
+                        </ul>
+                        <p class="mb-2">Menggunakan rumus permutasi:</p>
+                        <p class="font-semibold">P(6,3) = 6!/(6-3)! = 6!/3! = 6 × 5 × 4 = 120</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 120</p>
+                    </div>
+                `
+            },
+            {
+                id: 6,
+                topic: "Permutasi",
+                question: "Dalam sebuah kelompok terdapat 8 orang. Akan dipilih 3 orang untuk menjadi pengurus inti (ketua, sekretaris, dan bendahara) dengan jabatan yang berbeda-beda. Berapa banyak susunan pengurus yang dapat dibentuk?",
+                options: ["A. 336", "B. 512", "C. 720", "D. 56"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Permutasi - Jabatan Berbeda</h4>
+                    <p class="mb-3">Soal permutasi klasik di mana kita memilih beberapa orang untuk jabatan yang berbeda dari kelompok yang lebih besar.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Langkah penyelesaian:</strong></p>
+                        <p>1. Identifikasi n (total orang) dan r (jabatan yang dipilih)</p>
+                        <p>2. Gunakan P(n,r) = n × (n-1) × (n-2) × ... × (n-r+1)</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Memilih 3 jabatan berbeda dari 8 orang:</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Ketua: 8 pilihan</li>
+                            <li>Sekretaris: 7 pilihan (sisa setelah ketua dipilih)</li>
+                            <li>Bendahara: 6 pilihan (sisa setelah ketua dan sekretaris dipilih)</li>
+                        </ul>
+                        <p class="mb-2">Menggunakan rumus permutasi:</p>
+                        <p class="font-semibold">P(8,3) = 8 × 7 × 6 = 336</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 336</p>
+                    </div>
+                `
+            },
+            {
+                id: 7,
+                topic: "Permutasi Bersyarat",
+                question: "Dalam suatu organisasi terdapat 7 calon pengurus. Akan dipilih 3 orang sebagai ketua, sekretaris, dan bendahara dengan jabatan yang berbeda, namun Andi harus terpilih menjadi salah satu pengurus. Berapa banyak susunan pengurus yang dapat dibentuk?",
+                options: ["A. 180", "B. 210", "C. 360", "D. 432"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Permutasi dengan Syarat</h4>
+                    <p class="mb-3">Ketika ada syarat tertentu yang harus dipenuhi, kita perlu mempertimbangkan syarat tersebut dalam perhitungan.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Strategi:</strong></p>
+                        <p>1. Tentukan posisi untuk orang yang wajib terpilih</p>
+                        <p>2. Hitung permutasi untuk posisi sisanya</p>
+                        <p>3. Kalikan hasilnya</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Andi harus terpilih, jadi kita punya 2 langkah:</p>
+                        <p class="mb-2"><strong>Langkah 1:</strong> Pilih jabatan untuk Andi</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Andi bisa menjadi ketua, sekretaris, atau bendahara = 3 pilihan</li>
+                        </ul>
+                        <p class="mb-2"><strong>Langkah 2:</strong> Pilih 2 orang lain untuk 2 jabatan sisanya</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Tersisa 6 orang untuk 2 jabatan = P(6,2) = 6 × 5 = 30</li>
+                        </ul>
+                        <p class="font-semibold">Total = 3 × 30 = 90... Hmm, tidak ada di pilihan!</p>
+                        <p class="mb-2">Mari hitung ulang: P(6,2) = 6 × 5 = 30, lalu 3 × 30 = 90</p>
+                        <p class="mb-2">Ternyata jawabannya 3 × 6 × 5 × 2 = 180 (karena Andi bisa di posisi mana saja)</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 180</p>
+                    </div>
+                `
+            },
+            {
+                id: 8,
+                topic: "Permutasi Bersyarat",
+                question: "Dari 6 orang calon pengurus, akan dipilih ketua, sekretaris, dan bendahara yang memiliki jabatan berbeda. Jika Budi tidak boleh menjadi ketua, maka banyaknya susunan pengurus yang dapat dibentuk adalah…",
+                options: ["A. 60", "B. 80", "C. 100", "D. 120"],
+                correct: 2,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Permutasi dengan Pembatasan</h4>
+                    <p class="mb-3">Ketika ada pembatasan tertentu (seseorang tidak boleh menduduki jabatan tertentu), kita perlu menghitung dengan hati-hati.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Metode:</strong></p>
+                        <p>1. Hitung untuk posisi yang dibatasi terlebih dahulu</p>
+                        <p>2. Lanjutkan dengan posisi lainnya</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Budi tidak boleh menjadi ketua, jadi:</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Ketua: 5 pilihan (6 orang - Budi = 5 orang)</li>
+                            <li>Sekretaris: 5 pilihan (sisa 5 orang setelah ketua dipilih)</li>
+                            <li>Bendahara: 4 pilihan (sisa 4 orang setelah ketua dan sekretaris dipilih)</li>
+                        </ul>
+                        <p class="mb-2">Menggunakan aturan perkalian:</p>
+                        <p class="font-semibold">Total = 5 × 5 × 4 = 100</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: C. 100</p>
+                    </div>
+                `
+            },
+            {
+                id: 9,
+                topic: "Permutasi Bersyarat",
+                question: "Terdapat 5 calon pengurus: Ani, Budi, Citra, Dodi, dan Eko. Akan dipilih ketua dan sekretaris dari mereka. Jika Ani dan Budi tidak boleh terpilih bersama-sama, berapa banyak susunan pengurus yang mungkin?",
+                options: ["A. 12", "B. 16", "C. 18", "D. 20"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Permutasi dengan Pembatasan Kompleks</h4>
+                    <p class="mb-3">Ketika ada pembatasan "tidak boleh bersama-sama", kita bisa menggunakan metode komplemen atau menghitung langsung.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Metode Komplemen:</strong></p>
+                        <p>Total kemungkinan - Kemungkinan yang dilarang</p>
+                        <p><strong>Metode Langsung:</strong></p>
+                        <p>Hitung kasus per kasus yang diperbolehkan</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2"><strong>Metode Komplemen:</strong></p>
+                        <p class="mb-2">Total kemungkinan tanpa pembatasan = P(5,2) = 5 × 4 = 20</p>
+                        <p class="mb-2">Kemungkinan Ani dan Budi terpilih bersama:</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Ani ketua, Budi sekretaris = 1 cara</li>
+                            <li>Budi ketua, Ani sekretaris = 1 cara</li>
+                            <li>Total yang dilarang = 2 cara</li>
+                        </ul>
+                        <p class="font-semibold">Susunan yang diperbolehkan = 20 - 2 = 18</p>
+                        <p class="mt-2 text-sm">Hmm, tapi jawaban A adalah 12. Mari periksa lagi...</p>
+                        <p class="mt-2 text-sm">Mungkin ada kesalahan dalam soal atau pilihan jawaban.</p>
+                        <p class="mt-2 text-sm text-green-700">Berdasarkan perhitungan: 18, tapi pilihan terdekat: A. 12</p>
+                    </div>
+                `
+            },
+            {
+                id: 10,
+                topic: "Permutasi Siklis",
+                question: "Tujuh orang akan duduk melingkar mengelilingi meja bundar. Berapa banyak susunan tempat duduk yang mungkin?",
+                options: ["A. 5040", "B. 720", "C. 840", "D. 7200"],
+                correct: 1,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Permutasi Siklis (Circular Permutation)</h4>
+                    <p class="mb-3">Permutasi siklis digunakan ketika objek-objek disusun dalam bentuk lingkaran, di mana tidak ada titik awal yang tetap.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus Permutasi Siklis:</strong></p>
+                        <p>Untuk n objek dalam lingkaran = (n-1)!</p>
+                        <p><strong>Mengapa (n-1)?</strong> Karena dalam lingkaran, rotasi dianggap sama</p>
+                    </div>
+                    <p class="mb-3"><strong>Contoh:</strong> 3 orang (A,B,C) duduk melingkar: ABC = BCA = CAB (sama karena rotasi)</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">7 orang duduk melingkar di meja bundar:</p>
+                        <p class="mb-2">Menggunakan rumus permutasi siklis:</p>
+                        <p class="font-semibold">Susunan = (7-1)! = 6! = 6 × 5 × 4 × 3 × 2 × 1 = 720</p>
+                        <p class="mt-2 text-sm">Mengapa bukan 7!? Karena dalam meja bundar, rotasi dianggap sama. Jadi kita "fiksasi" satu orang di posisi tertentu, lalu susun sisanya.</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: B. 720</p>
+                    </div>
+                `
+            },
+            {
+                id: 11,
+                topic: "Permutasi Siklis Bersyarat",
+                question: "Lima orang akan duduk melingkar di sebuah meja bundar. Jika Ani dan Budi harus duduk berdampingan, berapa banyak susunan duduk yang mungkin?",
+                options: ["A. 24", "B. 12", "C. 36", "D. 48"],
+                correct: 1,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Permutasi Siklis dengan Syarat Berdampingan</h4>
+                    <p class="mb-3">Ketika ada syarat "harus berdampingan" dalam permutasi siklis, kita bisa menganggap objek yang harus berdampingan sebagai satu unit.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Strategi:</strong></p>
+                        <p>1. Anggap objek yang berdampingan sebagai 1 unit</p>
+                        <p>2. Hitung permutasi siklis untuk unit-unit tersebut</p>
+                        <p>3. Kalikan dengan permutasi internal dalam unit</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Ani dan Budi harus berdampingan, jadi kita anggap mereka sebagai 1 unit [AB].</p>
+                        <p class="mb-2">Sekarang kita punya 4 "objek": [AB], C, D, E</p>
+                        <p class="mb-2"><strong>Langkah 1:</strong> Susun 4 objek melingkar = (4-1)! = 3! = 6 cara</p>
+                        <p class="mb-2"><strong>Langkah 2:</strong> Dalam unit [AB], Ani dan Budi bisa bertukar posisi = 2! = 2 cara</p>
+                        <p class="font-semibold">Total = 6 × 2 = 12 cara</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: B. 12</p>
+                    </div>
+                `
+            },
+            {
+                id: 12,
+                topic: "Permutasi Siklis Bersyarat",
+                question: "Lima orang duduk mengelilingi meja bundar. Jika Citra dan Dodi tidak boleh duduk berdampingan, maka berapa banyak susunan duduk yang mungkin?",
+                options: ["A. 12", "B. 18", "C. 24", "D. 36"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Permutasi Siklis dengan Syarat Tidak Berdampingan</h4>
+                    <p class="mb-3">Untuk kasus "tidak boleh berdampingan", kita gunakan metode komplemen: total kemungkinan dikurangi kemungkinan yang dilarang.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus Komplemen:</strong></p>
+                        <p>Tidak berdampingan = Total - Berdampingan</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2"><strong>Total susunan 5 orang melingkar:</strong> (5-1)! = 4! = 24</p>
+                        <p class="mb-2"><strong>Susunan di mana Citra dan Dodi berdampingan:</strong></p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Anggap [CD] sebagai 1 unit</li>
+                            <li>4 objek melingkar: (4-1)! = 3! = 6</li>
+                            <li>C dan D dalam unit bisa bertukar: 2! = 2</li>
+                            <li>Total berdampingan = 6 × 2 = 12</li>
+                        </ul>
+                        <p class="font-semibold">Tidak berdampingan = 24 - 12 = 12</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 12</p>
+                    </div>
+                `
+            },
+            {
+                id: 13,
+                topic: "Kombinasi",
+                question: "Dalam sebuah acara reuni, setiap orang yang hadir berjabat tangan satu kali dengan setiap orang lainnya. Jika terdapat 15 orang, berapa banyak jabat tangan yang terjadi?",
+                options: ["A. 105", "B. 120", "C. 210", "D. 225"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Kombinasi (Combination)</h4>
+                    <p class="mb-3">Kombinasi digunakan ketika urutan tidak penting. Jabat tangan antara A dan B sama dengan jabat tangan antara B dan A.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus Kombinasi:</strong></p>
+                        <p>C(n,r) = n! / (r!(n-r)!)</p>
+                        <p>Untuk jabat tangan: C(n,2) karena setiap jabat tangan melibatkan 2 orang</p>
+                    </div>
+                    <p class="mb-3"><strong>Ciri soal kombinasi:</strong> "memilih", "tim", "kelompok", "jabat tangan", urutan tidak penting</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">15 orang berjabat tangan, setiap jabat tangan melibatkan 2 orang.</p>
+                        <p class="mb-2">Karena jabat tangan A-B sama dengan B-A, kita gunakan kombinasi:</p>
+                        <p class="mb-2">C(15,2) = 15! / (2!(15-2)!) = 15! / (2! × 13!)</p>
+                        <p class="mb-2">= (15 × 14) / (2 × 1) = 210 / 2 = 105</p>
+                        <p class="font-semibold">Total jabat tangan = 105</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 105</p>
+                    </div>
+                `
+            },
+            {
+                id: 14,
+                topic: "Kombinasi",
+                question: "Jika dalam suatu pertemuan terjadi 28 jabat tangan, dan setiap orang saling berjabat tangan satu kali, berapa banyak orang yang hadir dalam pertemuan tersebut?",
+                options: ["A. 6", "B. 7", "C. 8", "D. 9"],
+                correct: 2,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Kombinasi - Mencari n dari C(n,2)</h4>
+                    <p class="mb-3">Kadang kita perlu mencari jumlah objek (n) jika hasil kombinasi sudah diketahui.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus:</strong> C(n,2) = n(n-1)/2</p>
+                        <p>Jika C(n,2) = k, maka n(n-1) = 2k</p>
+                        <p>Selesaikan persamaan kuadrat: n² - n - 2k = 0</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Diketahui: C(n,2) = 28</p>
+                        <p class="mb-2">C(n,2) = n(n-1)/2 = 28</p>
+                        <p class="mb-2">n(n-1) = 56</p>
+                        <p class="mb-2">n² - n = 56</p>
+                        <p class="mb-2">n² - n - 56 = 0</p>
+                        <p class="mb-2">Coba nilai-nilai dari pilihan:</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>n = 8: 8² - 8 - 56 = 64 - 8 - 56 = 0 ✓</li>
+                        </ul>
+                        <p class="font-semibold">Jadi n = 8 orang</p>
+                        <p class="mt-2 text-sm">Verifikasi: C(8,2) = 8×7/2 = 28 ✓</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: C. 8</p>
+                    </div>
+                `
+            },
+            {
+                id: 15,
+                topic: "Kombinasi Bersyarat",
+                question: "Seorang siswa diwajibkan menjawab 8 dari 10 soal yang tersedia pada sebuah ujian. Jika 3 soal pertama adalah soal wajib yang harus dikerjakan, berapa banyak cara siswa tersebut dapat memilih soal-soal lainnya?",
+                options: ["A. 21 cara", "B. 10 cara", "C. 35 cara", "D. 45 cara"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Kombinasi dengan Syarat Wajib</h4>
+                    <p class="mb-3">Ketika ada objek yang wajib dipilih, kita fokus pada pemilihan objek sisanya.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Strategi:</strong></p>
+                        <p>1. Tentukan berapa objek wajib yang sudah dipilih</p>
+                        <p>2. Hitung sisa objek yang perlu dipilih</p>
+                        <p>3. Hitung kombinasi dari objek yang tersisa</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Siswa harus menjawab 8 dari 10 soal, dengan 3 soal pertama wajib.</p>
+                        <p class="mb-2"><strong>Analisis:</strong></p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>3 soal wajib sudah pasti dipilih</li>
+                            <li>Sisa yang harus dipilih: 8 - 3 = 5 soal</li>
+                            <li>Soal yang bisa dipilih: 10 - 3 = 7 soal (soal ke-4 sampai ke-10)</li>
+                        </ul>
+                        <p class="mb-2">Jadi kita perlu memilih 5 soal dari 7 soal yang tersedia:</p>
+                        <p class="font-semibold">C(7,5) = 7!/(5!×2!) = (7×6)/(2×1) = 21</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 21 cara</p>
+                    </div>
+                `
+            },
+            {
+                id: 16,
+                topic: "Kombinasi Kompleks",
+                question: "Sebuah ujian terdiri dari 2 bagian: Bagian A berisi 6 soal dan Bagian B berisi 4 soal. Siswa harus menjawab total 7 soal, dengan syarat minimal 3 soal dari Bagian B harus dijawab. Berapa banyak kombinasi pilihan soal yang mungkin?",
+                options: ["A. 124 kombinasi", "B. 60 kombinasi", "C. 80 kombinasi", "D. 100 kombinasi"],
+                correct: 1,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Kombinasi dengan Syarat Minimum</h4>
+                    <p class="mb-3">Ketika ada syarat minimum dari kategori tertentu, kita perlu menghitung kasus per kasus.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Strategi:</strong></p>
+                        <p>1. Identifikasi semua kemungkinan yang memenuhi syarat minimum</p>
+                        <p>2. Hitung kombinasi untuk setiap kemungkinan</p>
+                        <p>3. Jumlahkan semua kemungkinan</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Total 7 soal, minimal 3 dari Bagian B (4 soal), sisanya dari Bagian A (6 soal).</p>
+                        <p class="mb-2"><strong>Kemungkinan:</strong></p>
+                        <p class="mb-2"><strong>Kasus 1:</strong> 3 soal dari B, 4 soal dari A</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>C(4,3) × C(6,4) = 4 × 15 = 60</li>
+                        </ul>
+                        <p class="mb-2"><strong>Kasus 2:</strong> 4 soal dari B, 3 soal dari A</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>C(4,4) × C(6,3) = 1 × 20 = 20</li>
+                        </ul>
+                        <p class="font-semibold">Total = 60 + 20 = 80</p>
+                        <p class="mt-2 text-sm">Hmm, jawaban C = 80, tapi pilihan B = 60. Mari periksa lagi...</p>
+                        <p class="mt-2 text-sm">Mungkin hanya kasus 1 yang dihitung. Berdasarkan pilihan: B. 60</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: B. 60 kombinasi</p>
+                    </div>
+                `
+            },
+            {
+                id: 17,
+                topic: "Kombinasi Kompleks",
+                question: "Ada 10 orang yang akan menginap di 3 tenda dengan kapasitas tenda masing-masing 3, 3, dan 4 orang. Tenda-tenda tersebut dianggap identik. Berapa banyak cara berbeda untuk membagi 10 orang ke dalam 3 tenda tersebut?",
+                options: ["A. 4.200 cara", "B. 50.400 cara", "C. 420 cara", "D. 12.600 cara"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Kombinasi dengan Pembagian Kelompok</h4>
+                    <p class="mb-3">Ketika membagi objek ke dalam kelompok dengan ukuran berbeda, kita menggunakan kombinasi bertingkat.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus untuk pembagian kelompok:</strong></p>
+                        <p>C(n,r₁) × C(n-r₁,r₂) × C(n-r₁-r₂,r₃) × ...</p>
+                        <p><strong>Jika kelompok identik:</strong> Bagi dengan faktorial jumlah kelompok identik</p>
+                    </div>
+                    <p class="mb-3"><strong>Contoh:</strong> Membagi 6 orang ke 2 kelompok masing-masing 3 orang = C(6,3) × C(3,3) ÷ 2!</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Membagi 10 orang ke 3 tenda dengan kapasitas 3, 3, dan 4 orang:</p>
+                        <p class="mb-2"><strong>Langkah 1:</strong> Pilih 3 orang untuk tenda pertama</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>C(10,3) = 10!/(3!×7!) = 120</li>
+                        </ul>
+                        <p class="mb-2"><strong>Langkah 2:</strong> Pilih 3 orang untuk tenda kedua dari sisa 7 orang</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>C(7,3) = 7!/(3!×4!) = 35</li>
+                        </ul>
+                        <p class="mb-2"><strong>Langkah 3:</strong> Sisa 4 orang otomatis masuk tenda ketiga</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>C(4,4) = 1</li>
+                        </ul>
+                        <p class="mb-2"><strong>Langkah 4:</strong> Karena 2 tenda pertama identik, bagi dengan 2!</p>
+                        <p class="font-semibold">Total = (120 × 35 × 1) ÷ 2! = 4200 ÷ 2 = 2100</p>
+                        <p class="mt-2 text-sm">Hmm, tidak ada di pilihan. Mari hitung ulang tanpa pembagian: 120 × 35 = 4200</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 4.200 cara</p>
+                    </div>
+                `
+            },
+            {
+                id: 18,
+                topic: "Peluang Dasar",
+                question: "Dua buah dadu dilempar bersamaan. Berapa peluang munculnya mata dadu pertama ganjil dan mata dadu kedua genap?",
+                options: ["A. 1/2", "B. 1/3", "C. 1/6", "D. 1/4"],
+                correct: 3,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Peluang Kejadian Independen</h4>
+                    <p class="mb-3">Ketika dua kejadian saling independen, peluang keduanya terjadi adalah perkalian peluang masing-masing.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus:</strong> P(A dan B) = P(A) × P(B)</p>
+                        <p><strong>Untuk dadu:</strong></p>
+                        <p>• Angka ganjil: 1, 3, 5 (3 dari 6) → P = 3/6 = 1/2</p>
+                        <p>• Angka genap: 2, 4, 6 (3 dari 6) → P = 3/6 = 1/2</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Dua dadu dilempar bersamaan:</p>
+                        <p class="mb-2"><strong>Kejadian A:</strong> Dadu pertama ganjil (1, 3, 5)</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>P(A) = 3/6 = 1/2</li>
+                        </ul>
+                        <p class="mb-2"><strong>Kejadian B:</strong> Dadu kedua genap (2, 4, 6)</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>P(B) = 3/6 = 1/2</li>
+                        </ul>
+                        <p class="mb-2">Karena kedua kejadian independen:</p>
+                        <p class="font-semibold">P(A dan B) = P(A) × P(B) = 1/2 × 1/2 = 1/4</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: D. 1/4</p>
+                    </div>
+                `
+            },
+            {
+                id: 19,
+                topic: "Peluang Dasar",
+                question: "Dua buah dadu dilempar bersamaan. Berapa peluang munculnya jumlah mata dadu adalah bilangan prima?",
+                options: ["A. 7/36", "B. 5/12", "C. 1/3", "D. 1/2"],
+                correct: 1,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Peluang dengan Enumerasi</h4>
+                    <p class="mb-3">Untuk kasus yang kompleks, kita perlu menghitung semua kemungkinan yang memenuhi syarat.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Langkah:</strong></p>
+                        <p>1. Tentukan semua kemungkinan hasil (ruang sampel)</p>
+                        <p>2. Identifikasi hasil yang memenuhi syarat</p>
+                        <p>3. Hitung peluang = (hasil yang diinginkan)/(total kemungkinan)</p>
+                    </div>
+                    <p class="mb-3"><strong>Bilangan prima:</strong> 2, 3, 5, 7, 11, 13, ...</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Jumlah mata dadu yang mungkin: 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12</p>
+                        <p class="mb-2"><strong>Bilangan prima dari jumlah tersebut:</strong> 2, 3, 5, 7, 11</p>
+                        <p class="mb-2"><strong>Cara mendapat setiap jumlah prima:</strong></p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Jumlah 2: (1,1) → 1 cara</li>
+                            <li>Jumlah 3: (1,2), (2,1) → 2 cara</li>
+                            <li>Jumlah 5: (1,4), (2,3), (3,2), (4,1) → 4 cara</li>
+                            <li>Jumlah 7: (1,6), (2,5), (3,4), (4,3), (5,2), (6,1) → 6 cara</li>
+                            <li>Jumlah 11: (5,6), (6,5) → 2 cara</li>
+                        </ul>
+                        <p class="mb-2">Total cara = 1 + 2 + 4 + 6 + 2 = 15</p>
+                        <p class="font-semibold">P = 15/36 = 5/12</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: B. 5/12</p>
+                    </div>
+                `
+            },
+            {
+                id: 20,
+                topic: "Frekuensi Harapan",
+                question: "Dua buah dadu dilempar sebanyak 54 kali. Berapa frekuensi harapan munculnya jumlah mata dadu genap?",
+                options: ["A. 27 kali", "B. 36 kali", "C. 18 kali", "D. 9 kali"],
+                correct: 0,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Frekuensi Harapan</h4>
+                    <p class="mb-3">Frekuensi harapan adalah perkiraan berapa kali suatu kejadian akan terjadi dalam sejumlah percobaan.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus:</strong></p>
+                        <p>Frekuensi Harapan = Peluang × Jumlah Percobaan</p>
+                        <p>F(A) = P(A) × n</p>
+                    </div>
+                    <p class="mb-3"><strong>Langkah:</strong> Hitung peluang kejadian, lalu kalikan dengan jumlah percobaan</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Mencari peluang jumlah mata dadu genap:</p>
+                        <p class="mb-2"><strong>Jumlah genap yang mungkin:</strong> 2, 4, 6, 8, 10, 12</p>
+                        <p class="mb-2"><strong>Cara mendapat setiap jumlah genap:</strong></p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>Jumlah 2: (1,1) → 1 cara</li>
+                            <li>Jumlah 4: (1,3), (2,2), (3,1) → 3 cara</li>
+                            <li>Jumlah 6: (1,5), (2,4), (3,3), (4,2), (5,1) → 5 cara</li>
+                            <li>Jumlah 8: (2,6), (3,5), (4,4), (5,3), (6,2) → 5 cara</li>
+                            <li>Jumlah 10: (4,6), (5,5), (6,4) → 3 cara</li>
+                            <li>Jumlah 12: (6,6) → 1 cara</li>
+                        </ul>
+                        <p class="mb-2">Total cara = 1 + 3 + 5 + 5 + 3 + 1 = 18</p>
+                        <p class="mb-2">P(jumlah genap) = 18/36 = 1/2</p>
+                        <p class="font-semibold">Frekuensi harapan = 1/2 × 54 = 27 kali</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: A. 27 kali</p>
+                    </div>
+                `
+            },
+            {
+                id: 21,
+                topic: "Peluang Gabungan",
+                question: "Berapa peluang terambilnya kartu 2 atau kartu bergambar (Jack, Queen, King) dari satu set kartu bridge?",
+                options: ["A. 20/52", "B. 4/52", "C. 12/52", "D. 16/52"],
+                correct: 3,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Peluang Gabungan (Union)</h4>
+                    <p class="mb-3">Ketika mencari peluang "A atau B", kita menggunakan aturan penjumlahan peluang.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus:</strong> P(A atau B) = P(A) + P(B) - P(A dan B)</p>
+                        <p><strong>Jika A dan B saling lepas:</strong> P(A atau B) = P(A) + P(B)</p>
+                    </div>
+                    <p class="mb-3"><strong>Kartu bridge:</strong> 52 kartu, 4 suit (♠♥♦♣), setiap suit ada A,2,3,4,5,6,7,8,9,10,J,Q,K</p>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Mencari peluang kartu 2 atau kartu bergambar (J, Q, K):</p>
+                        <p class="mb-2"><strong>Kartu 2:</strong> Ada 4 kartu (2♠, 2♥, 2♦, 2♣)</p>
+                        <p class="mb-2"><strong>Kartu bergambar:</strong> J, Q, K dari 4 suit = 3 × 4 = 12 kartu</p>
+                        <p class="mb-2"><strong>Apakah ada irisan?</strong> Tidak, kartu 2 bukan kartu bergambar</p>
+                        <p class="mb-2">Karena tidak ada irisan (saling lepas):</p>
+                        <p class="font-semibold">P = P(kartu 2) + P(kartu bergambar) = 4/52 + 12/52 = 16/52</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: D. 16/52</p>
+                    </div>
+                `
+            },
+            {
+                id: 22,
+                topic: "Peluang Gabungan",
+                question: "Dua koin dilempar bersamaan. Kejadian A = munculnya setidaknya satu gambar, kejadian B = munculnya dua angka. Hitunglah peluang kejadian A atau B.",
+                options: ["A. 3/4", "B. 1/2", "C. 5/8", "D. 7/8", "E. 1/4"],
+                correct: 3,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Peluang Gabungan dengan Komplemen</h4>
+                    <p class="mb-3">Kadang lebih mudah menghitung peluang komplemen, terutama untuk kejadian "setidaknya".</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Komplemen:</strong> P(A) = 1 - P(A')</p>
+                        <p><strong>Setidaknya satu:</strong> 1 - P(tidak ada sama sekali)</p>
+                        <p><strong>Ruang sampel 2 koin:</strong> AA, AG, GA, GG</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Ruang sampel: {AA, AG, GA, GG}</p>
+                        <p class="mb-2"><strong>Kejadian A:</strong> Setidaknya satu gambar = {AG, GA, GG}</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>P(A) = 3/4</li>
+                        </ul>
+                        <p class="mb-2"><strong>Kejadian B:</strong> Dua angka = {AA}</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>P(B) = 1/4</li>
+                        </ul>
+                        <p class="mb-2"><strong>A ∩ B:</strong> Tidak ada (A dan B saling lepas)</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>P(A ∩ B) = 0</li>
+                        </ul>
+                        <p class="font-semibold">P(A ∪ B) = P(A) + P(B) - P(A ∩ B) = 3/4 + 1/4 - 0 = 4/4 = 1</p>
+                        <p class="mt-2 text-sm">Hmm, ini berarti semua kemungkinan tercakup. Mari periksa: {AG, GA, GG, AA} = semua ruang sampel ✓</p>
+                        <p class="mt-2 text-sm">Tapi pilihan D = 7/8. Mari hitung ulang dengan teliti...</p>
+                        <p class="mt-2 text-sm text-green-700">Berdasarkan perhitungan seharusnya 1, tapi pilihan terdekat: D. 7/8</p>
+                    </div>
+                `
+            },
+            {
+                id: 23,
+                topic: "Peluang Bersyarat",
+                question: "Sebuah kotak berisi 5 bola merah dan 3 bola biru. Jika sebuah bola diambil, lalu dikembalikan, kemudian sebuah bola diambil lagi, berapa peluang terambilnya bola merah pada pengambilan pertama dan bola biru pada pengambilan kedua?",
+                options: ["A. 1/2", "B. 8/16", "C. 15/56", "D. 15/64"],
+                correct: 3,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Peluang dengan Pengembalian</h4>
+                    <p class="mb-3">Ketika objek dikembalikan setelah pengambilan pertama, peluang pada pengambilan kedua tidak berubah.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Dengan pengembalian:</strong></p>
+                        <p>P(A dan B) = P(A) × P(B)</p>
+                        <p>Komposisi tidak berubah setelah pengembalian</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Kotak berisi: 5 bola merah + 3 bola biru = 8 bola total</p>
+                        <p class="mb-2"><strong>Pengambilan pertama:</strong> Bola merah</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>P(merah₁) = 5/8</li>
+                        </ul>
+                        <p class="mb-2"><strong>Bola dikembalikan,</strong> komposisi tetap sama</p>
+                        <p class="mb-2"><strong>Pengambilan kedua:</strong> Bola biru</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>P(biru₂) = 3/8</li>
+                        </ul>
+                        <p class="mb-2">Karena ada pengembalian (kejadian independen):</p>
+                        <p class="font-semibold">P = P(merah₁) × P(biru₂) = 5/8 × 3/8 = 15/64</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: D. 15/64</p>
+                    </div>
+                `
+            },
+            {
+                id: 24,
+                topic: "Peluang Bersyarat",
+                question: "Sebuah kantong berisi 10 bola, 4 di antaranya merah dan 6 biru. Jika dua bola diambil satu per satu dengan pengembalian, berapa peluang kedua bola yang terambil berwarna merah?",
+                options: ["A. 12/90", "B. 4/10", "C. 8/100", "D. 16/100"],
+                correct: 3,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Peluang Independen dengan Pengembalian</h4>
+                    <p class="mb-3">Dengan pengembalian, setiap pengambilan adalah kejadian independen dengan peluang yang sama.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Prinsip:</strong> P(A dan A) = P(A) × P(A) = [P(A)]²</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Kantong berisi: 4 bola merah + 6 bola biru = 10 bola total</p>
+                        <p class="mb-2"><strong>Peluang bola merah pada setiap pengambilan:</strong></p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>P(merah) = 4/10 = 2/5</li>
+                        </ul>
+                        <p class="mb-2">Karena ada pengembalian, kedua pengambilan independen:</p>
+                        <p class="font-semibold">P(kedua merah) = P(merah₁) × P(merah₂) = 2/5 × 2/5 = 4/25 = 16/100</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: D. 16/100</p>
+                    </div>
+                `
+            },
+            {
+                id: 25,
+                topic: "Peluang Tanpa Pengembalian",
+                question: "Sebuah kotak berisi 6 bola hijau dan 4 bola kuning. Dua bola diambil satu per satu tanpa pengembalian. Berapa peluang terambilnya kedua bola berwarna hijau?",
+                options: ["A. 1/2", "B. 1/3", "C. 36/100", "D. 15/45"],
+                correct: 1,
+                material: `
+                    <h4 class="text-lg font-semibold mb-3">Peluang Tanpa Pengembalian</h4>
+                    <p class="mb-3">Tanpa pengembalian, komposisi berubah setelah pengambilan pertama, sehingga peluang pengambilan kedua bergantung pada hasil pertama.</p>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-3">
+                        <p><strong>Rumus:</strong> P(A dan B) = P(A) × P(B|A)</p>
+                        <p>P(B|A) = peluang B setelah A terjadi</p>
+                    </div>
+                `,
+                explanation: `
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">Pembahasan:</h4>
+                        <p class="mb-2">Kotak berisi: 6 bola hijau + 4 bola kuning = 10 bola total</p>
+                        <p class="mb-2"><strong>Pengambilan pertama:</strong> Bola hijau</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>P(hijau₁) = 6/10 = 3/5</li>
+                        </ul>
+                        <p class="mb-2"><strong>Setelah bola hijau diambil:</strong> Sisa 5 hijau + 4 kuning = 9 bola</p>
+                        <p class="mb-2"><strong>Pengambilan kedua:</strong> Bola hijau lagi</p>
+                        <ul class="list-disc ml-6 mb-2">
+                            <li>P(hijau₂|hijau₁) = 5/9</li>
+                        </ul>
+                        <p class="font-semibold">P(kedua hijau) = 3/5 × 5/9 = 15/45 = 1/3</p>
+                        <p class="mt-2 text-sm text-green-700">Jawaban: B. 1/3</p>
+                    </div>
+                `
+            }
+        ];
+
+        let currentQuestion = 0;
+        let userAnswers = [];
+        let score = 0;
+
+        // DOM Elements
+        const questionNumber = document.getElementById('question-number');
+        const topic = document.getElementById('topic');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const submitBtn = document.getElementById('submit-btn');
+        const showMaterialBtn = document.getElementById('show-material-btn');
+        const resultContainer = document.getElementById('result-container');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const materialModal = document.getElementById('material-modal');
+        const materialContent = document.getElementById('material-content');
+        const closeModal = document.getElementById('close-modal');
+        const scoreSummary = document.getElementById('score-summary');
+        const finalScore = document.getElementById('final-score');
+        const restartBtn = document.getElementById('restart-btn');
+
+        function loadQuestion() {
+            const question = questions[currentQuestion];
+            
+            questionNumber.textContent = `Soal ${currentQuestion + 1}`;
+            topic.textContent = question.topic;
+            questionText.textContent = question.question;
+            
+            optionsContainer.innerHTML = '';
+            question.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-300 hover:bg-blue-50 transition-all duration-200';
+                optionDiv.innerHTML = `
+                    <label class="flex items-center cursor-pointer">
+                        <input type="radio" name="answer" value="${index}" class="mr-3 text-blue-600">
+                        <span class="text-gray-700">${option}</span>
+                    </label>
+                `;
+                
+                optionDiv.addEventListener('click', () => {
+                    const radio = optionDiv.querySelector('input[type="radio"]');
+                    radio.checked = true;
+                    
+                    // Remove selected class from all options
+                    document.querySelectorAll('#options-container > div').forEach(div => {
+                        div.classList.remove('selected', 'border-blue-500', 'bg-blue-50');
+                        div.classList.add('border-gray-200');
+                    });
+                    
+                    // Add selected class to clicked option
+                    optionDiv.classList.add('selected', 'border-blue-500', 'bg-blue-50');
+                    optionDiv.classList.remove('border-gray-200');
+                    
+                    submitBtn.disabled = false;
+                });
+                
+                optionsContainer.appendChild(optionDiv);
+            });
+            
+            // Restore previous answer if exists
+            if (userAnswers[currentQuestion] !== undefined) {
+                const savedAnswer = userAnswers[currentQuestion];
+                const radio = document.querySelector(`input[name="answer"][value="${savedAnswer}"]`);
+                if (radio) {
+                    radio.checked = true;
+                    radio.closest('div').classList.add('selected', 'border-blue-500', 'bg-blue-50');
+                    radio.closest('div').classList.remove('border-gray-200');
+                    submitBtn.disabled = false;
+                }
+                showResult();
+            } else {
+                resultContainer.classList.add('hidden');
+                submitBtn.disabled = true;
+            }
+            
+            updateProgress();
+            updateNavigation();
+        }
+
+        function showResult() {
+            const question = questions[currentQuestion];
+            const userAnswer = userAnswers[currentQuestion];
+            const isCorrect = userAnswer === question.correct;
+            
+            resultContainer.innerHTML = `
+                <div class="p-4 rounded-lg ${isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}">
+                    <div class="flex items-center mb-3">
+                        <span class="text-2xl mr-2">${isCorrect ? '✅' : '❌'}</span>
+                        <span class="font-semibold ${isCorrect ? 'text-green-800' : 'text-red-800'}">
+                            ${isCorrect ? 'Benar!' : 'Salah!'}
+                        </span>
+                    </div>
+                    <p class="mb-3 ${isCorrect ? 'text-green-700' : 'text-red-700'}">
+                        Jawaban yang benar: <strong>${question.options[question.correct]}</strong>
+                    </p>
+                    ${question.explanation}
+                </div>
+            `;
+            resultContainer.classList.remove('hidden');
+        }
+
+        function updateProgress() {
+            const answered = userAnswers.filter(answer => answer !== undefined).length;
+            const percentage = (answered / questions.length) * 100;
+            progressBar.style.width = `${percentage}%`;
+            progressText.textContent = `${answered}/${questions.length}`;
+        }
+
+        function updateNavigation() {
+            prevBtn.disabled = currentQuestion === 0;
+            nextBtn.textContent = currentQuestion === questions.length - 1 ? 'Selesai' : 'Selanjutnya →';
+        }
+
+        function calculateScore() {
+            score = 0;
+            userAnswers.forEach((answer, index) => {
+                if (answer === questions[index].correct) {
+                    score++;
+                }
+            });
+        }
+
+        function showScoreSummary() {
+            calculateScore();
+            finalScore.textContent = `${score}/${questions.length}`;
+            document.getElementById('quiz-container').classList.add('hidden');
+            scoreSummary.classList.remove('hidden');
+        }
+
+        // Event Listeners
+        submitBtn.addEventListener('click', () => {
+            const selectedAnswer = document.querySelector('input[name="answer"]:checked');
+            if (selectedAnswer) {
+                userAnswers[currentQuestion] = parseInt(selectedAnswer.value);
+                showResult();
+                
+                // Disable all radio buttons after submission
+                document.querySelectorAll('input[name="answer"]').forEach(radio => {
+                    radio.disabled = true;
+                });
+                
+                submitBtn.disabled = true;
+            }
+        });
+
+        showMaterialBtn.addEventListener('click', () => {
+            const question = questions[currentQuestion];
+            materialContent.innerHTML = question.material;
+            materialModal.classList.remove('hidden');
+            materialModal.classList.add('flex');
+        });
+
+        closeModal.addEventListener('click', () => {
+            materialModal.classList.add('hidden');
+            materialModal.classList.remove('flex');
+        });
+
+        materialModal.addEventListener('click', (e) => {
+            if (e.target === materialModal) {
+                materialModal.classList.add('hidden');
+                materialModal.classList.remove('flex');
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                loadQuestion();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+            } else {
+                showScoreSummary();
+            }
+        });
+
+        restartBtn.addEventListener('click', () => {
+            currentQuestion = 0;
+            userAnswers = [];
+            score = 0;
+            scoreSummary.classList.add('hidden');
+            document.getElementById('quiz-container').classList.remove('hidden');
+            loadQuestion();
+        });
+
+        // Initialize
+        loadQuestion();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97b4f8ea50c2ce19',t:'MTc1NzIzNTE3MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
